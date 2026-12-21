@@ -2,6 +2,8 @@ import express from "express";
 import dns from "node:dns/promises";
 import tls from "node:tls";
 import https from "node:https";
+import http from "node:http";
+import { randomUUID } from "node:crypto";
 import { URL } from "node:url";
 
 const app = express();
@@ -17,7 +19,8 @@ function normalizeTarget(input) {
 }
 function requestHeaders(url) {
   return new Promise((resolve,reject)=>{
-    const req=https.request(url,{method:"HEAD",timeout:8000,headers:{"User-Agent":"ZONIX-DarkOps/1.0 (authorized-security-audit)"}},res=>{
+    const transport=url.protocol==="https:"?https:http;
+    const req=transport.request(url,{method:"HEAD",timeout:8000,headers:{"User-Agent":"ZONIX-DarkOps/1.0 (authorized-security-audit)"}},res=>{
       resolve({status:res.statusCode,headers:res.headers}); res.resume();
     });
     req.on("timeout",()=>req.destroy(new Error("انتهت مهلة الاتصال")));
@@ -63,7 +66,7 @@ app.post("/api/audit",async(req,res)=>{
     const target=String(req.body.target||"").trim();
     if(!target || target.length>253) return res.status(400).json({error:"أدخل نطاقاً صحيحاً."});
     const result=await audit(target);
-    const id=crypto.randomUUID();
+    const id=randomUUID();
     jobs.set(id,result);
     res.json({id,...result});
   } catch(e) { res.status(400).json({error:e.message||"تعذر تنفيذ الفحص"}); }
